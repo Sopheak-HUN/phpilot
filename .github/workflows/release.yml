@@ -1,0 +1,54 @@
+name: Release
+
+# Pushing a version tag, such as `git tag v0.1.2 && git push origin v0.1.2`, tests the tagged code, builds the .vsix
+# and publishes a GitHub release with it attached, using that version's section of CHANGELOG.md as the notes.
+# The tag must match the version in package.json. Publishing to the VS Code Marketplace stays a manual step.
+# Run it from the Actions tab for an existing tag to rebuild that release's .vsix and notes.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release, such as v0.1.1
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      # This workflow's own scripts, which an older tag may not have.
+      - uses: actions/checkout@v5
+        with:
+          path: .release-scripts
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check the tag matches package.json and CHANGELOG.md
+        run: |
+          node .release-scripts/.github/scripts/release-notes.js "$TAG" > "$RUNNER_TEMP/notes.md"
+          rm -rf .release-scripts
+      - run: npm ci
+      - run: npm test
+      - name: Build the .vsix
+        run: npx vsce package --no-dependencies --out "phpilot-${TAG#v}.vsix"
+      - name: Create or update the release
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+            gh release upload "$TAG" "phpilot-${TAG#v}.vsix" --clobber
+          else
+            gh release create "$TAG" "phpilot-${TAG#v}.vsix" --verify-tag --title "PHPilot ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
