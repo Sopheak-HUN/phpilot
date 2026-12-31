@@ -2,7 +2,7 @@
   "name": "phpilot",
   "displayName": "PHPilot",
   "description": "Free, open source PHP and Laravel code intelligence: completion, navigation, rename, refactoring, diagnostics, formatting, Eloquent and Artisan tools.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "phpilot",
   "license": "MIT",
   "repository": {
@@ -151,6 +151,9 @@
           "when": "phpilot.isLaravel"
         }
       ]
+    },
+    "configurationDefaults": {
+      "php.suggest.basic": false
     },
     "configuration": {
       "title": "PHPilot",
