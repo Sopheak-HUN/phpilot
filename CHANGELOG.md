@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.0
+
+First release.
+
+- PHP code intelligence: completion with auto-import, signature help, hover, go to definition, type definition, declaration and implementations, find all references, workspace and document symbols, highlights, diagnostics, formatting, folding, smart select, code lens, inlay hints, type hierarchy and document links.
+- Refactoring: rename symbols; renaming a class renames its file and the other way round; moving a file updates its namespace and every `use`; renaming a namespace moves its folder.
+- Code actions: import class, remove unused imports, add PHPDoc, implement missing methods. Typing `/**` writes a PHPDoc with inferred return type and `@throws`.
+- PHPDoc types: `@var`, `@param`, `@return`, `callable(Type): Type`, `@mixin`, `@property` and `@method`.
+- Laravel: a panel with routes, models, migrations and artisan commands, plus server, migrate, make and cache tools; completion and go to definition for route, view, config and env names; Eloquent columns from migrations, casts, accessors, relations, scopes and finders.

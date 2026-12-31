@@ -1,0 +1,249 @@
+{
+  "name": "phpilot",
+  "displayName": "PHPilot",
+  "description": "Free, open source PHP and Laravel code intelligence: completion, navigation, rename, refactoring, diagnostics, formatting, Eloquent and Artisan tools.",
+  "version": "0.1.0",
+  "publisher": "phpilot",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Sopheak-HUN/phpilot.git"
+  },
+  "homepage": "https://github.com/Sopheak-HUN/phpilot#readme",
+  "bugs": {
+    "url": "https://github.com/Sopheak-HUN/phpilot/issues"
+  },
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#3A4170",
+    "theme": "dark"
+  },
+  "preview": true,
+  "pricing": "Free",
+  "keywords": [
+    "php",
+    "laravel",
+    "intellisense",
+    "autocomplete",
+    "eloquent",
+    "artisan",
+    "blade",
+    "refactor",
+    "rename",
+    "phpdoc",
+    "psr-12",
+    "formatter",
+    "language server",
+    "intelephense alternative"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Formatters"
+  ],
+  "activationEvents": [
+    "onLanguage:php",
+    "workspaceContains:**/*.php",
+    "workspaceContains:artisan"
+  ],
+  "main": "./dist/client/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "phpilot.importClass",
+        "title": "Import Class",
+        "category": "PHPilot"
+      },
+      {
+        "command": "phpilot.indexWorkspace",
+        "title": "PHPilot: Index Workspace"
+      },
+      {
+        "title": "Open Laravel Panel",
+        "command": "phpilot.laravel.openDashboard",
+        "category": "Laravel"
+      },
+      {
+        "title": "Refresh",
+        "command": "phpilot.laravel.refresh",
+        "icon": "$(refresh)",
+        "category": "Laravel"
+      },
+      {
+        "title": "Start or Stop Server",
+        "command": "phpilot.laravel.serve",
+        "icon": "$(play)",
+        "category": "Laravel"
+      },
+      {
+        "title": "Migrate Database",
+        "command": "phpilot.laravel.migrate",
+        "category": "Laravel"
+      },
+      {
+        "title": "Run Artisan Command...",
+        "command": "phpilot.laravel.artisan",
+        "category": "Laravel"
+      },
+      {
+        "title": "Make...",
+        "command": "phpilot.laravel.make",
+        "category": "Laravel"
+      },
+      {
+        "title": "Route Search...",
+        "command": "phpilot.laravel.routeSearch",
+        "icon": "$(search)",
+        "category": "Laravel"
+      },
+      {
+        "title": "Clear Caches",
+        "command": "phpilot.laravel.clearCaches",
+        "category": "Laravel"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "phpilot.importClass",
+          "when": "editorLangId == php",
+          "group": "1_modification@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "phpilot.importClass",
+          "when": "editorLangId == php"
+        },
+        {
+          "command": "phpilot.laravel.openDashboard",
+          "when": "phpilot.isLaravel"
+        },
+        {
+          "command": "phpilot.laravel.refresh",
+          "when": "phpilot.isLaravel"
+        },
+        {
+          "command": "phpilot.laravel.serve",
+          "when": "phpilot.isLaravel"
+        },
+        {
+          "command": "phpilot.laravel.migrate",
+          "when": "phpilot.isLaravel"
+        },
+        {
+          "command": "phpilot.laravel.artisan",
+          "when": "phpilot.isLaravel"
+        },
+        {
+          "command": "phpilot.laravel.make",
+          "when": "phpilot.isLaravel"
+        },
+        {
+          "command": "phpilot.laravel.routeSearch",
+          "when": "phpilot.isLaravel"
+        },
+        {
+          "command": "phpilot.laravel.clearCaches",
+          "when": "phpilot.isLaravel"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "PHPilot",
+      "properties": {
+        "phpilot.files.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/.git/**",
+            "**/node_modules/**",
+            "**/vendor/**/tests/**",
+            "**/vendor/**/Tests/**"
+          ],
+          "description": "Glob patterns of PHP files that are not indexed."
+        },
+        "phpilot.files.maxSize": {
+          "type": "number",
+          "default": 1000000,
+          "description": "Files larger than this many bytes are not indexed."
+        },
+        "phpilot.format.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable the PHP formatter."
+        },
+        "phpilot.phpdoc.returnVoid": {
+          "type": "boolean",
+          "default": true,
+          "description": "Add `@return void` to generated PHPDoc for functions that return nothing."
+        },
+        "phpilot.phpdoc.useFullyQualifiedNames": {
+          "type": "boolean",
+          "default": false,
+          "description": "Write class names in generated PHPDoc fully qualified (`\\App\\Models\\User`) instead of as imported."
+        },
+        "phpilot.diagnostics.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Report syntax errors and unused imports."
+        },
+        "phpilot.laravel.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Detect Laravel applications and show the Laravel panel, commands, and route, view, config and env completion."
+        },
+        "phpilot.laravel.artisanCommand": {
+          "type": "string",
+          "default": "php artisan",
+          "markdownDescription": "How to run artisan, in the application folder. Examples: `php artisan`, `C:\\php\\8.1\\php.exe artisan`, `./vendor/bin/sail artisan`, `docker compose exec -T app php artisan`."
+        }
+      }
+    },
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "phpilotLaravel",
+          "title": "Laravel",
+          "icon": "media/laravel.svg"
+        }
+      ]
+    },
+    "views": {
+      "phpilotLaravel": [
+        {
+          "type": "webview",
+          "id": "phpilot.laravel.dashboard",
+          "name": "Dashboard",
+          "when": "phpilot.isLaravel"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p . && npm run bundle",
+    "bundle": "esbuild src/client/extension.ts src/server/server.ts --bundle --platform=node --target=node18 --format=cjs --external:vscode --outbase=src --outdir=dist --sourcemap",
+    "watch": "tsc -p . -w",
+    "test": "npm run compile && node test/run.js && node test/eloquent.js && node test/laravel.js",
+    "vscode:prepublish": "tsc -p . && npm run bundle -- --minify",
+    "package": "vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "php-parser": "^3.1.5",
+    "vscode-languageclient": "^9.0.1",
+    "vscode-languageserver": "^9.0.1",
+    "vscode-languageserver-textdocument": "^1.0.11"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.4.0"
+  }
+}
