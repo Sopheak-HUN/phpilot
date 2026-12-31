@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+No changes to the extension. The project now runs its tests on every pull request.
+
 ## 0.1.0
 
 First release.
