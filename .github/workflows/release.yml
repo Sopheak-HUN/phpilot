@@ -19,16 +19,16 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: useblacksmith/checkout@v1
         with:
           ref: ${{ inputs.tag || github.ref }}
       # This workflow's own scripts, which an older tag may not have.
-      - uses: actions/checkout@v5
+      - uses: useblacksmith/checkout@v1
         with:
           path: .release-scripts
           sparse-checkout: .github/scripts
