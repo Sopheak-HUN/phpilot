@@ -1,18 +1,47 @@
 name: Tests
 
+# The tests run on GitHub-hosted runners, and on Blacksmith runners once GitHub's included minutes are nearly used
+# up (see .github/scripts/pick-runner.js). Public repositories always use GitHub, whose minutes are free for them.
+# Settings, under Settings > Secrets and variables > Actions:
+#   CI_RUNNER (variable)        "github" or "blacksmith" forces a provider, for example during an outage.
+#   MINUTES_LIMIT (variable)    private-repository minutes per month before switching (default 1800).
+#   BILLING_TOKEN (secret)      a token that can read the owner's billing usage; without it GitHub is used.
+# Blacksmith runners need the Blacksmith GitHub App, which only works for repositories owned by an organization.
+
 on:
   pull_request:
   push:
     branches: [main]
 
 jobs:
+  runner:
+    name: Pick runners
+    runs-on: ubuntu-latest
+    outputs:
+      linux: ${{ steps.pick.outputs.linux }}
+      windows: ${{ steps.pick.outputs.windows }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+      - id: pick
+        run: node .github/scripts/pick-runner.js
+        env:
+          CI_RUNNER: ${{ vars.CI_RUNNER }}
+          MINUTES_LIMIT: ${{ vars.MINUTES_LIMIT }}
+          GH_TOKEN: ${{ secrets.BILLING_TOKEN }}
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+          OWNER: ${{ github.repository_owner }}
+          OWNER_TYPE: ${{ github.event.repository.owner.type }}
+
   test:
     name: Test (${{ matrix.os }})
+    needs: runner
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+        os: [linux, windows]
+    runs-on: ${{ matrix.os == 'windows' && needs.runner.outputs.windows || needs.runner.outputs.linux }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
