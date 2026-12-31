@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Completion after `->` and `::` now lists the class's members first. VS Code's built-in PHP suggestions (`$_COOKIE`, `$_ENV` and other globals) used to sort above them, so PHPilot now turns `php.suggest.basic` off by default. Set it back to `true` to get them again.
+
 ## 0.1.1
 
 No changes to the extension. The project now runs its tests on every pull request.
