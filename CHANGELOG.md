@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Deleting or checking out a large folder, such as `vendor`, no longer stalls completion and hover while PHPilot updates its index. Deletes in one batch now share a single pass over the index, and nested folders that appear together are read once.
+
 ## 0.1.3
 
 - Files that other tools write, such as AI agents, git or a formatter, now update open files right away. An open file used to keep errors like "Undefined type" and old inlay hints until you edited it.

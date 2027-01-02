@@ -174,33 +174,68 @@ connection.onRequest('phpilot/reindex', async () => {
   return { files: ws.files.size - 1 };
 });
 
+/** `uri` itself, then each parent folder URI up to the drive or root. */
+function* selfAndParents(uri: string): Generator<string> {
+  for (let u = uri, i = u.length; i > 'file:///'.length; i = u.lastIndexOf('/', i - 1)) yield u.slice(0, i);
+}
+
 // Files written by other tools, such as AI agents, git or a formatter. A folder that is created, moved or deleted
-// arrives as one event for the folder, so its PHP files are read or dropped here.
+// arrives as one event for the folder, so its PHP files are read or dropped here. One batch can hold thousands of
+// events (deleting vendor, a checkout), so deletes share one scan of the index and each file is read once.
 connection.onDidChangeWatchedFiles(({ changes }) => {
-  let changed = false;
-  for (const c of changes) {
+  // The position of each path's last delete and last create in the batch; a later delete of the path or a parent
+  // folder cancels a create.
+  const deleted = new Map<string, number>();
+  const createdAt = new Map<string, number>();
+  changes.forEach((c, i) => {
     const uri = canonicalUri(c.uri);
-    if (ws.open.has(uri)) continue;
-    const file = uriToPath(uri);
-    if (c.type === FileChangeType.Deleted || !file) {
-      for (const key of [...ws.files.keys()]) {
-        if ((key === uri || key.startsWith(uri + '/')) && !ws.open.has(key)) {
-          ws.remove(key);
-          changed = true;
-        }
-      }
-    } else if (/\.php$/i.test(file)) {
-      if (!excluded(file)) {
-        indexFile(file);
+    if (ws.open.has(uri)) return;
+    if (c.type === FileChangeType.Deleted || !uriToPath(uri)) deleted.set(uri, i);
+    else createdAt.set(uri, i);
+  });
+  const created = new Set<string>();
+  for (const [uri, i] of createdAt) {
+    let cancelled = false;
+    for (const u of selfAndParents(uri)) if ((deleted.get(u) ?? -1) > i) cancelled = true;
+    if (!cancelled) created.add(uri);
+  }
+  let changed = false;
+  if (deleted.size) {
+    for (const key of [...ws.files.keys()]) {
+      if (ws.open.has(key) || key === STUBS_URI) continue;
+      for (const u of selfAndParents(key)) {
+        if (!deleted.has(u)) continue;
+        ws.remove(key);
         changed = true;
+        break;
       }
-    } else if (fs.statSync(file, { throwIfNoEntry: false })?.isDirectory() && !excluded(file + path.sep)) {
-      const files: string[] = [];
-      collect(file, files);
-      files.forEach(indexFile);
-      changed ||= files.length > 0;
     }
   }
+  const toIndex = new Set<string>();
+  for (const uri of created) {
+    // A created parent folder reads this path already.
+    let covered = false;
+    for (const u of selfAndParents(uri)) if (u !== uri && created.has(u)) covered = true;
+    if (covered) continue;
+    const file = uriToPath(uri)!;
+    if (/\.php$/i.test(file)) {
+      if (!excluded(file)) toIndex.add(file);
+      continue;
+    }
+    let dir = false;
+    try {
+      dir = fs.statSync(file, { throwIfNoEntry: false })?.isDirectory() ?? false;
+    } catch {
+      // An unreadable path must not stop the rest of the batch.
+    }
+    if (dir && !excluded(file + path.sep)) {
+      const files: string[] = [];
+      collect(file, files);
+      for (const f of files) toIndex.add(f);
+    }
+  }
+  toIndex.forEach(indexFile);
+  changed ||= toIndex.size > 0;
   if (!changed) return;
   // Open files may use what changed: recheck their errors and redraw hints and code lens.
   for (const d of documents.all()) scheduleDiagnostics(d.uri);
