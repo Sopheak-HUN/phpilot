@@ -21,7 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        agent: [code-reviewer, security-reviewer, database-reviewer, qa-reviewer]
+        # PHPilot has no database, so the database reviewer is left out.
+        agent: [code-reviewer, security-reviewer, qa-reviewer]
     env:
       ROLE: ${{ matrix.agent }}
       PR: ${{ github.event.number }}
