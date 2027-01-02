@@ -174,14 +174,38 @@ connection.onRequest('phpilot/reindex', async () => {
   return { files: ws.files.size - 1 };
 });
 
+// Files written by other tools, such as AI agents, git or a formatter. A folder that is created, moved or deleted
+// arrives as one event for the folder, so its PHP files are read or dropped here.
 connection.onDidChangeWatchedFiles(({ changes }) => {
+  let changed = false;
   for (const c of changes) {
     const uri = canonicalUri(c.uri);
     if (ws.open.has(uri)) continue;
     const file = uriToPath(uri);
-    if (c.type === FileChangeType.Deleted || !file) ws.remove(uri);
-    else if (!excluded(file)) indexFile(file);
+    if (c.type === FileChangeType.Deleted || !file) {
+      for (const key of [...ws.files.keys()]) {
+        if ((key === uri || key.startsWith(uri + '/')) && !ws.open.has(key)) {
+          ws.remove(key);
+          changed = true;
+        }
+      }
+    } else if (/\.php$/i.test(file)) {
+      if (!excluded(file)) {
+        indexFile(file);
+        changed = true;
+      }
+    } else if (fs.statSync(file, { throwIfNoEntry: false })?.isDirectory() && !excluded(file + path.sep)) {
+      const files: string[] = [];
+      collect(file, files);
+      files.forEach(indexFile);
+      changed ||= files.length > 0;
+    }
   }
+  if (!changed) return;
+  // Open files may use what changed: recheck their errors and redraw hints and code lens.
+  for (const d of documents.all()) scheduleDiagnostics(d.uri);
+  void connection.languages.inlayHint.refresh().catch(() => undefined);
+  void connection.sendRequest('workspace/codeLens/refresh').catch(() => undefined);
 });
 
 // ---- Open documents ------------------------------------------------------------------

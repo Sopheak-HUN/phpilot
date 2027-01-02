@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Files that other tools write, such as AI agents, git or a formatter, now update open files right away. An open file used to keep errors like "Undefined type" and old inlay hints until you edited it.
+- Folders that are created, moved or deleted in one go, for example by `git checkout`, are now indexed or dropped with all their PHP files.
+
 ## 0.1.2
 
 - Completion after `->` and `::` now lists the class's members first. VS Code's built-in PHP suggestions (`$_COOKIE`, `$_ENV` and other globals) used to sort above them, so PHPilot now turns `php.suggest.basic` off by default. Set it back to `true` to get them again.

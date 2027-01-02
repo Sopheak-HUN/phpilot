@@ -62,7 +62,8 @@ async function start(): Promise<void> {
     ],
     synchronize: {
       configurationSection: 'phpilot',
-      fileEvents: vscode.workspace.createFileSystemWatcher('**/*.php'),
+      // The second watcher reports folders that are created or deleted as a whole, whose files get no events.
+      fileEvents: [vscode.workspace.createFileSystemWatcher('**/*.php'), vscode.workspace.createFileSystemWatcher('**/*', false, true, false)],
     },
     middleware: {
       provideCompletionItem: async (document, position, ctx, token, next) => {
