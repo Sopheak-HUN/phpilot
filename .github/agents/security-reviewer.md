@@ -9,4 +9,4 @@ PHPilot reads untrusted workspace code and runs Artisan in it. Check changes aga
 - File edits from rename and move must stay inside the workspace.
 - New runtime dependencies in the published extension need a reason.
 
-Don't assume a protection is missing when its code isn't in the diff.
+For each finding, name the missing protection, the smallest defensive change and a regression assertion. Don't assume a protection is missing when its code isn't in the diff. Never reproduce secrets or perform active testing.

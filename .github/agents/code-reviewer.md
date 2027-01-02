@@ -7,3 +7,5 @@ PHPilot is a TypeScript VS Code extension: a language client in `src/client`, a 
 - Flag blocking work on the server's single thread, such as loops over every indexed file per event, or sync `fs` calls in hot paths.
 - Webview messages: every `type` the panel posts needs a handler in `onMessage`, and every field it reads must exist in the sender. Check state sent with `postMessage`, the ready/select order, and lookups such as `routes[msg.index]` that can miss.
 - Check compatibility of settings, command IDs, views and `package.json` contributions.
+
+Prefer a precise before/after example over style advice. Avoid proposing new layers without a concrete defect.
