@@ -330,6 +330,31 @@ const labels = (r) => (Array.isArray(r) ? r : r.items).map((i) => i.label);
     const b = srv.diagnostics.get(fileUri('broken.php')) ?? [];
     assert.ok(b.length && b[0].severity === 1, JSON.stringify(b));
   });
+  await test('diagnostics: open files are rechecked when files or folders change on disk', async () => {
+    const u = fileUri('src/Services/UsesSlugger.php');
+    srv.open(u, "<?php\nnamespace App\\Services;\n\nuse App\\Tools\\Slugger;\n\nclass UsesSlugger\n{\n    public function run(): Slugger\n    {\n        return new Slugger();\n    }\n}\n");
+    const messages = async () => {
+      await new Promise((r) => setTimeout(r, 600));
+      return (srv.diagnostics.get(u) ?? []).map((x) => x.message);
+    };
+    const watched = (rel, type) => srv.conn.sendNotification('workspace/didChangeWatchedFiles', { changes: [{ uri: fileUri(rel), type }] });
+    const missing = ["Undefined type 'App\\Tools\\Slugger'.", "Undefined type 'App\\Tools\\Slugger'."];
+    assert.deepEqual(await messages(), missing);
+    // Another tool writes the class file: the open file's error goes away without editing it.
+    fs.mkdirSync(path.join(root, 'src/Tools'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'src/Tools/Slugger.php'), '<?php\nnamespace App\\Tools;\n\nclass Slugger\n{\n}\n');
+    watched('src/Tools/Slugger.php', 1);
+    assert.deepEqual(await messages(), []);
+    // Deleting the folder reports only the folder, not the files in it.
+    fs.rmSync(path.join(root, 'src/Tools'), { recursive: true });
+    watched('src/Tools', 3);
+    assert.deepEqual(await messages(), missing);
+    // A folder that appears at once, as after a move or git checkout, is read in full.
+    fs.mkdirSync(path.join(root, 'src/Tools'));
+    fs.writeFileSync(path.join(root, 'src/Tools/Slugger.php'), '<?php\nnamespace App\\Tools;\n\nclass Slugger\n{\n}\n');
+    watched('src/Tools', 1);
+    assert.deepEqual(await messages(), []);
+  });
   await test('diagnostics: class used without import is an error with an import fix', async () => {
     const u = fileUri('src/Services/NoImport.php');
     const t = "<?php\nnamespace App\\Services;\n\nclass NoImport\n{\n    public function run(?User $a): self\n    {\n        $u = new User('a');\n        $e = new \\Exception('x');\n        $s = User::make();\n        return $this;\n    }\n}\n";
