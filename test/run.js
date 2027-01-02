@@ -355,6 +355,36 @@ const labels = (r) => (Array.isArray(r) ? r : r.items).map((i) => i.label);
     watched('src/Tools', 1);
     assert.deepEqual(await messages(), []);
   });
+  await test('diagnostics: one batch can delete, create nested folders and recreate a folder', async () => {
+    const u = fileUri('src/Services/UsesBatch.php');
+    srv.open(u, "<?php\nnamespace App\\Services;\n\nuse App\\Gone\\Old;\nuse App\\Fresh\\Deep\\Made;\nuse App\\Again\\Back;\n\nclass UsesBatch\n{\n    public function run(Old $o, Made $m, Back $b): void\n    {\n    }\n}\n");
+    const cls = (ns, name) => `<?php\nnamespace App\\${ns};\n\nclass ${name}\n{\n}\n`;
+    const put = (rel, text) => {
+      fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+      fs.writeFileSync(path.join(root, rel), text);
+    };
+    const send = (changes) => srv.conn.sendNotification('workspace/didChangeWatchedFiles', { changes: changes.map(([rel, type]) => ({ uri: fileUri(rel), type })) });
+    const messages = async () => {
+      await new Promise((r) => setTimeout(r, 600));
+      return (srv.diagnostics.get(u) ?? []).map((x) => x.message);
+    };
+    put('src/Gone/Old.php', cls('Gone', 'Old'));
+    put('src/Again/Back.php', cls('Again', 'Old'));
+    send([['src/Gone/Old.php', 1], ['src/Again/Back.php', 1]]);
+    assert.deepEqual(await messages(), ["Undefined type 'App\\Fresh\\Deep\\Made'.", "Undefined type 'App\\Again\\Back'."]);
+    // Old goes away; Fresh/Deep/Made arrives as a nested tree; Again is deleted and recreated with the right class.
+    fs.rmSync(path.join(root, 'src/Gone'), { recursive: true });
+    fs.rmSync(path.join(root, 'src/Again'), { recursive: true });
+    put('src/Fresh/Deep/Made.php', cls('Fresh\\Deep', 'Made'));
+    put('src/Again/Back.php', cls('Again', 'Back'));
+    send([['src/Gone', 3], ['src/Again', 3], ['src/Fresh', 1], ['src/Fresh/Deep', 1], ['src/Fresh/Deep/Made.php', 1], ['src/Again', 1], ['src/Again/Back.php', 1]]);
+    assert.deepEqual(await messages(), ["Undefined type 'App\\Gone\\Old'."]);
+    // A create followed by a delete of the same folder in one batch leaves nothing indexed.
+    put('src/Gone/Old.php', cls('Gone', 'Old'));
+    fs.rmSync(path.join(root, 'src/Gone'), { recursive: true });
+    send([['src/Gone', 1], ['src/Gone/Old.php', 1], ['src/Gone', 3]]);
+    assert.deepEqual(await messages(), ["Undefined type 'App\\Gone\\Old'."]);
+  });
   await test('diagnostics: class used without import is an error with an import fix', async () => {
     const u = fileUri('src/Services/NoImport.php');
     const t = "<?php\nnamespace App\\Services;\n\nclass NoImport\n{\n    public function run(?User $a): self\n    {\n        $u = new User('a');\n        $e = new \\Exception('x');\n        $s = User::make();\n        return $this;\n    }\n}\n";
